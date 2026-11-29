@@ -356,8 +356,10 @@
        easy to scrub while walking. Fill stays in the 4px content area. */
     .audio-progress-wrap{height:4px;background:rgba(255,255,255,.15);border-radius:3px;margin-top:3px;overflow:hidden;cursor:pointer;padding:9px 0;background-clip:content-box;box-sizing:content-box}
     .audio-progress-fill{height:100%;background:var(--color-accent);border-radius:3px;transition:width .1s linear;width:0%}
-    .audio-rewind-btn{font-size:1.15rem;position:relative}
-    .audio-rewind-num{position:absolute;font-size:.5rem;font-weight:800;left:0;right:0;top:50%;transform:translateY(-38%);text-align:center;pointer-events:none}
+    /* Rewind is a wider pill with the icon and "15s" side by side, so nothing
+       overlaps and it reads clearly: a back arrow then the number of seconds. */
+    .audio-rewind-btn{width:auto;padding:0 12px;gap:5px;font-size:.8rem;font-weight:700;border-radius:18px;line-height:1}
+    .audio-rewind-ico{font-size:1.05rem;line-height:1;display:flex;align-items:center}
     .audio-btn{background:rgba(255,255,255,.1);color:var(--color-text-light);width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
     #notification-overlay{position:fixed;bottom:16px;left:16px;right:16px;z-index:900;pointer-events:none}
     .notification-card{background:#fff;border-radius:var(--radius);padding:16px;box-shadow:var(--shadow-lg);border-left:4px solid var(--color-accent);pointer-events:all;transform:translateY(120%);transition:transform .35s cubic-bezier(.34,1.2,.64,1);overflow:hidden;position:relative}
@@ -765,7 +767,7 @@
     <div class="audio-label" id="audio-label">Playing…</div>
     <div class="audio-progress-wrap" id="audio-progress-wrap" onclick="seekAudio(event)"><div class="audio-progress-fill" id="audio-progress-fill"></div></div>
   </div>
-  <button class="audio-btn audio-rewind-btn" id="audio-rewind-btn" onclick="rewindAudio(15)" aria-label="Back 15 seconds">↺<span class="audio-rewind-num">15</span></button>
+  <button class="audio-btn audio-rewind-btn" id="audio-rewind-btn" onclick="rewindAudio(15)" aria-label="Back 15 seconds"><span class="audio-rewind-ico">↺</span>15s</button>
   <button class="audio-btn" id="audio-play-pause-btn" onclick="toggleAudioPlayPause()">⏸</button>
   <button class="audio-btn" onclick="stopAudio()">✕</button>
 </div>
