@@ -352,8 +352,12 @@
     .audio-info{flex:1;min-width:0}
     .audio-guide-name{font-size:.65rem;color:var(--color-accent);font-weight:700;letter-spacing:.1em;text-transform:uppercase}
     .audio-label{font-family:var(--font-display);font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .audio-progress-wrap{height:3px;background:rgba(255,255,255,.15);border-radius:3px;margin-top:5px;overflow:hidden}
+    /* Thin visible bar, but tall invisible tap zone (content-box padding) so it's
+       easy to scrub while walking. Fill stays in the 4px content area. */
+    .audio-progress-wrap{height:4px;background:rgba(255,255,255,.15);border-radius:3px;margin-top:3px;overflow:hidden;cursor:pointer;padding:9px 0;background-clip:content-box;box-sizing:content-box}
     .audio-progress-fill{height:100%;background:var(--color-accent);border-radius:3px;transition:width .1s linear;width:0%}
+    .audio-rewind-btn{font-size:1.15rem;position:relative}
+    .audio-rewind-num{position:absolute;font-size:.5rem;font-weight:800;left:0;right:0;top:50%;transform:translateY(-38%);text-align:center;pointer-events:none}
     .audio-btn{background:rgba(255,255,255,.1);color:var(--color-text-light);width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
     #notification-overlay{position:fixed;bottom:16px;left:16px;right:16px;z-index:900;pointer-events:none}
     .notification-card{background:#fff;border-radius:var(--radius);padding:16px;box-shadow:var(--shadow-lg);border-left:4px solid var(--color-accent);pointer-events:all;transform:translateY(120%);transition:transform .35s cubic-bezier(.34,1.2,.64,1);overflow:hidden;position:relative}
@@ -759,8 +763,9 @@
   <div class="audio-info">
     <div class="audio-guide-name">Harriet</div>
     <div class="audio-label" id="audio-label">Playing…</div>
-    <div class="audio-progress-wrap"><div class="audio-progress-fill" id="audio-progress-fill"></div></div>
+    <div class="audio-progress-wrap" id="audio-progress-wrap" onclick="seekAudio(event)"><div class="audio-progress-fill" id="audio-progress-fill"></div></div>
   </div>
+  <button class="audio-btn audio-rewind-btn" id="audio-rewind-btn" onclick="rewindAudio(15)" aria-label="Back 15 seconds">↺<span class="audio-rewind-num">15</span></button>
   <button class="audio-btn" id="audio-play-pause-btn" onclick="toggleAudioPlayPause()">⏸</button>
   <button class="audio-btn" onclick="stopAudio()">✕</button>
 </div>
@@ -1838,6 +1843,12 @@ function playFact(text){playHarriet(text,'Interesting Fact');}
 function showAudioBar(label,demo){document.getElementById('audio-label').textContent=label;document.getElementById('audio-player-bar').classList.add('visible');}
 function hideAudioBar(){document.getElementById('audio-player-bar').classList.remove('visible');document.getElementById('audio-progress-fill').style.width='0%';}
 function toggleAudioPlayPause(){if(!state.currentAudio)return;if(state.currentAudio.paused){state.currentAudio.play();document.getElementById('audio-play-pause-btn').textContent='⏸';}else{state.currentAudio.pause();document.getElementById('audio-play-pause-btn').textContent='▶';}}
+// Rewind by N seconds. Works on the real (downloaded blob) audio only; the
+// browser-voice fallback has no timeline, so it no-ops safely.
+function rewindAudio(sec){const a=state.currentAudio;if(!a||typeof a.currentTime!=='number')return;const d=(typeof a.duration==='number'&&isFinite(a.duration))?a.duration:Infinity;a.currentTime=Math.max(0,Math.min(d,a.currentTime-(sec||15)));const fill=document.getElementById('audio-progress-fill');if(fill&&isFinite(d)&&d>0)fill.style.width=(a.currentTime/d*100)+'%';if(a.paused&&a.play){a.play();document.getElementById('audio-play-pause-btn').textContent='⏸';}}
+// Tap/scrub the progress bar to seek. Real audio only (no extra download — the
+// whole clip is already in memory, so seeking costs nothing).
+function seekAudio(evt){const a=state.currentAudio;if(!a||typeof a.currentTime!=='number'||!a.duration||!isFinite(a.duration))return;const wrap=document.getElementById('audio-progress-wrap');if(!wrap)return;const rect=wrap.getBoundingClientRect();const cx=(evt.clientX!=null)?evt.clientX:(evt.touches&&evt.touches[0]?evt.touches[0].clientX:rect.left);const frac=Math.max(0,Math.min(1,(cx-rect.left)/rect.width));a.currentTime=frac*a.duration;const fill=document.getElementById('audio-progress-fill');if(fill)fill.style.width=(frac*100)+'%';if(a.paused&&a.play){a.play();document.getElementById('audio-play-pause-btn').textContent='⏸';}}
 function startNarrTrack(el){try{const s=CONFIG.stops[state.currentStopIndex];state.narrTrack={stopId:(s&&(s.uid||s.id))||null,name:(s&&s.name)||'',el:el||null,startWall:Date.now(),ended:false};}catch(e){state.narrTrack=null;}}
 function endNarrTrack(reason){try{const t=state.narrTrack;if(!t||t.ended)return;t.ended=true;let listened=null,dur=null;if(t.el){try{listened=t.el.currentTime;dur=(isFinite(t.el.duration)?t.el.duration:null);}catch(e){}}if(listened==null)listened=(Date.now()-t.startWall)/1000;if(listened<0||!isFinite(listened))listened=0;const pct=(dur&&dur>0)?Math.max(0,Math.min(100,Math.round(listened/dur*100))):null;const meta={name:t.name,listenedSeconds:Math.round(listened),reason:reason||'stopped'};if(dur!=null)meta.durationSeconds=Math.round(dur);if(pct!=null)meta.percent=pct;try{if(window.StoriedTrack)window.StoriedTrack.send('narration_ended',t.stopId?{stopId:t.stopId,meta:meta}:{meta:meta});}catch(e){}}catch(e){}finally{state.narrTrack=null;}}
 // Pause any playing gallery videos so a sound-on video can't talk over the guide.
