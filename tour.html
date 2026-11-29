@@ -358,8 +358,10 @@
     .audio-progress-fill{height:100%;background:var(--color-accent);border-radius:3px;transition:width .1s linear;width:0%}
     /* Rewind is a wider pill with the icon and "15s" side by side, so nothing
        overlaps and it reads clearly: a back arrow then the number of seconds. */
-    .audio-rewind-btn{width:auto;height:36px;padding:0 13px;gap:5px;font-size:.82rem;font-weight:700;border-radius:18px;line-height:1;background:rgba(255,255,255,.16)}
-    .audio-rewind-ico{font-size:1.05rem;line-height:1;display:flex;align-items:center}
+    /* Use the id so these win over the base .audio-btn circle regardless of
+       source order — a plain class would be overridden and clamp it to 36px. */
+    #audio-rewind-btn{width:auto;min-width:0;height:36px;padding:0 14px;gap:5px;font-size:.82rem;font-weight:700;border-radius:18px;line-height:1;background:rgba(255,255,255,.16);white-space:nowrap}
+    #audio-rewind-btn .audio-rewind-ico{font-size:1.05rem;line-height:1;display:flex;align-items:center}
     .audio-btn{background:rgba(255,255,255,.1);color:var(--color-text-light);width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
     #notification-overlay{position:fixed;bottom:16px;left:16px;right:16px;z-index:900;pointer-events:none}
     .notification-card{background:#fff;border-radius:var(--radius);padding:16px;box-shadow:var(--shadow-lg);border-left:4px solid var(--color-accent);pointer-events:all;transform:translateY(120%);transition:transform .35s cubic-bezier(.34,1.2,.64,1);overflow:hidden;position:relative}
