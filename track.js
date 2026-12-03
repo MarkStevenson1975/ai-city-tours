@@ -43,6 +43,19 @@
   var SLUG = citySlug();
   var DID = deviceId();
 
+  // --- which tour template this page is, and admin test links --------------
+  // tour-next.html carries <meta name="sd-template" content="next">; today's
+  // tour.html has no marker and counts as "current". Events from the next
+  // template are tagged (meta.v) so the two can be compared in reporting.
+  // A visit opened through an admin test link (?preview=...) records nothing.
+  var TEMPLATE = 'current';
+  try {
+    var tm = document.querySelector('meta[name="sd-template"]');
+    if (tm && tm.content) TEMPLATE = String(tm.content).slice(0, 20);
+  } catch (e) {}
+  var IS_PREVIEW = false;
+  try { IS_PREVIEW = /[?&]preview=/.test(window.location.search || ''); } catch (e) {}
+
   // --- internal (team) device opt-out --------------------------------------
   // A browser can be flagged as "ours" so its activity is left out of guest
   // reporting. Open any tour with ?internal=1 to flag this browser, or
@@ -103,7 +116,7 @@
   // If this browser is one of ours, record nothing at all. Also suppress the
   // "try it" example demo tours (slug example-...) so anonymous prospects
   // previewing a demo never enter the real guest analytics.
-  var SUPPRESS = isInternal() || /^example-/.test(SLUG || '');
+  var SUPPRESS = isInternal() || /^example-/.test(SLUG || '') || IS_PREVIEW;
 
   // Mirror every journey event into Google Analytics 4 so GA shows the same
   // funnel as our own guest_events table. gtag is loaded by analytics.js on
@@ -113,6 +126,7 @@
       if (typeof window.gtag !== 'function') return;
       opts = opts || {};
       var params = { city: SLUG };
+      if (TEMPLATE !== 'current') params.tour_template = TEMPLATE;
       if (opts.stopId != null) params.stop_id = String(opts.stopId);
       if (opts.meta && opts.meta.name) {
         if (event.indexOf('sponsor') === 0) params.sponsor_name = String(opts.meta.name).slice(0, 100);
@@ -130,6 +144,16 @@
       var payload = { deviceId: DID, event: event };
       if (opts.stopId != null) payload.stopId = opts.stopId;
       if (opts.meta != null) payload.meta = opts.meta;
+      if (TEMPLATE !== 'current') {
+        var tagged = { v: TEMPLATE };
+        if (payload.meta && typeof payload.meta === 'object') {
+          for (var k in payload.meta) {
+            if (Object.prototype.hasOwnProperty.call(payload.meta, k)) tagged[k] = payload.meta[k];
+          }
+          tagged.v = TEMPLATE;
+        }
+        payload.meta = tagged;
+      }
       fetch('/api/track/' + SLUG, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -140,7 +164,7 @@
   }
 
   // Expose for ad-hoc use if ever needed.
-  window.StoriedTrack = { send: send, deviceId: DID, city: SLUG };
+  window.StoriedTrack = { send: send, deviceId: DID, city: SLUG, template: TEMPLATE, preview: IS_PREVIEW };
 
   // Fire "tour opened" as soon as the page loads.
   send('tour_open');

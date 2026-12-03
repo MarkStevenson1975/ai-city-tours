@@ -2,6 +2,12 @@
   "cleanUrls": true,
   "headers": [
     {
+      "source": "/tour-next",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
+    },
+    {
       "source": "/(.*)",
       "headers": [
         { "key": "Content-Security-Policy", "value": "frame-ancestors 'self' https://app.storiedtours.co.uk https://*.vercel.app" },

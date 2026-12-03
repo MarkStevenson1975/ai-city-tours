@@ -6,6 +6,13 @@
 //   3. /:slug        → inject title, meta, Open Graph, JSON-LD and crawlable
 //                      stop content into the static tour shell
 //
+// It also picks WHICH tour template a tour is served (see pickTemplate):
+//   cities.tour_version = 'current' → tour.html       (today's tour)
+//   cities.tour_version = 'next'    → tour-next.html  (the next design phase)
+// An admin test link, /<slug>?preview=next, shows any tour on the next
+// template without promoting it (and ?preview=current forces today's). Test
+// link visits are never indexed and are left out of visitor stats (track.js).
+//
 // FAIL-OPEN by design: any error or empty result returns nothing, so Vercel
 // serves the normal static file (the static sitemap.xml, the static index.html,
 // or the client-rendered tour) exactly as before. It cannot break a live tour.
@@ -15,10 +22,22 @@ export const config = {
   // Bare, single-segment paths (tour slugs) and the root, plus the sitemap.
   // Dotted paths (assets, tour.html), the API and framework internals are
   // excluded so we never intercept our own shell fetch.
-  matcher: ['/((?!api/|_next/|tour$|.*\\.).*)', '/sitemap.xml'],
+  matcher: ['/((?!api/|_next/|tour$|tour-next$|.*\\.).*)', '/sitemap.xml'],
 };
 
 const SLUG = /^[a-z0-9-]{1,60}$/;
+
+// The static shell file for each tour template.
+const SHELL = { current: '/tour.html', next: '/tour-next.html' };
+
+// Which template this request gets. A test link (?preview=next|current) wins;
+// otherwise it is the tour's own setting. Anything unexpected means 'current',
+// so a bad value can never take a tour off today's template.
+function pickTemplate(row, url) {
+  const p = url.searchParams.get('preview');
+  if (p === 'next' || p === 'current') return p;
+  return row && row.tour_version === 'next' ? 'next' : 'current';
+}
 
 async function supa(path) {
   const SUPABASE_URL = process.env.SUPABASE_URL;
@@ -59,6 +78,20 @@ function send(body, type, sMaxAge, tag) {
   });
 }
 
+// A tour page. Unlike the sitemap and index it must never be served stale:
+// when a tour is promoted or rolled back, the very next visit has to get the
+// right template. Test-link visits are not stored anywhere and not indexed.
+function sendTour(body, template, isPreview) {
+  const headers = {
+    'content-type': 'text/html; charset=utf-8',
+    'cache-control': isPreview ? 'no-store' : 'public, max-age=0, s-maxage=60',
+    'x-sd-seo': '1',
+    'x-sd-template': template,
+  };
+  if (isPreview) headers['x-robots-tag'] = 'noindex, nofollow';
+  return new Response(body, { status: 200, headers });
+}
+
 export default async function middleware(request) {
   try {
     if (request.method !== 'GET') return;
@@ -85,18 +118,25 @@ export default async function middleware(request) {
 
     const rows = await supa(
       `/rest/v1/cities?slug=eq.${encodeURIComponent(slug)}` +
-        `&select=published_config,published_at,unpublished_at,deleted_at`
+        `&select=published_config,published_at,unpublished_at,deleted_at,tour_version`
     );
     const row = Array.isArray(rows) ? rows[0] : null;
     if (!row || !row.published_config || row.deleted_at || row.unpublished_at) return;
     const cfg = row.published_config;
     if (!Array.isArray(cfg.stops) || cfg.stops.length === 0) return;
 
-    const shell = await fetch(new URL('/tour.html', url.origin));
+    // Fetch the template this tour is on. If the next template cannot be
+    // fetched for any reason, fall back to today's so the tour still opens.
+    let template = pickTemplate(row, url);
+    let shell = await fetch(new URL(SHELL[template], url.origin));
+    if (!shell.ok && template !== 'current') {
+      template = 'current';
+      shell = await fetch(new URL(SHELL.current, url.origin));
+    }
     if (!shell.ok) return;
     const html = await shell.text();
 
-    return send(injectSeo(html, cfg, slug), 'text/html; charset=utf-8', 300, '1');
+    return sendTour(injectSeo(html, cfg, slug), template, url.searchParams.has('preview'));
   } catch (e) {
     return; // fail-open: serve the normal static asset / tour
   }

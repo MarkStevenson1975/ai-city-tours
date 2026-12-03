@@ -14,4 +14,10 @@ try {
     storiedGaConfig.traffic_type = 'internal';
   }
 } catch (e) {}
+// Admin test links (?preview=...) are our own checking, never real visitors.
+try {
+  if (/[?&]preview=/.test(window.location.search || '')) {
+    storiedGaConfig.traffic_type = 'internal';
+  }
+} catch (e) {}
 gtag('config', 'G-K870M6C49G', storiedGaConfig);
