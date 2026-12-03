@@ -67,6 +67,26 @@ async function liveTours() {
   }
 }
 
+// Fetch a tour template from this same site. Returns its HTML, or null if it
+// could not be fetched or is not actually the tour (for example a sign-in page
+// on a protected preview deployment), so we never inject a tour's details into
+// the wrong page. The visitor's cookies are passed along so that a protected
+// preview deployment lets its own template through.
+const SHELL_SIGNATURE = 'id="screen-splash"';
+async function fetchShell(template, url, request) {
+  try {
+    const headers = {};
+    const cookie = request.headers.get('cookie');
+    if (cookie) headers.cookie = cookie;
+    const r = await fetch(new URL(SHELL[template], url.origin), { headers });
+    if (!r.ok) return null;
+    const html = await r.text();
+    return html.includes(SHELL_SIGNATURE) ? html : null;
+  } catch {
+    return null;
+  }
+}
+
 function send(body, type, sMaxAge, tag) {
   return new Response(body, {
     status: 200,
@@ -128,13 +148,12 @@ export default async function middleware(request) {
     // Fetch the template this tour is on. If the next template cannot be
     // fetched for any reason, fall back to today's so the tour still opens.
     let template = pickTemplate(row, url);
-    let shell = await fetch(new URL(SHELL[template], url.origin));
-    if (!shell.ok && template !== 'current') {
+    let html = await fetchShell(template, url, request);
+    if (html === null && template !== 'current') {
       template = 'current';
-      shell = await fetch(new URL(SHELL.current, url.origin));
+      html = await fetchShell('current', url, request);
     }
-    if (!shell.ok) return;
-    const html = await shell.text();
+    if (html === null) return;
 
     return sendTour(injectSeo(html, cfg, slug), template, url.searchParams.has('preview'));
   } catch (e) {
