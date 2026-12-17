@@ -1136,7 +1136,12 @@ function savePromptKey() {
   return 'storied-save-prompt-' + ((typeof CONFIG !== 'undefined' && CONFIG.citySlug) || 'tour');
 }
 let savePromptShown = false;
+// Feature flag: the "Keep your progress?" save prompt is hidden for now across
+// every stop, current and future. All the code below is left intact so it can
+// be switched back on by setting this to true. Nothing else was removed.
+const SAVE_PROMPT_ENABLED = false;
 function maybeShowSavePrompt() {
+  if (!SAVE_PROMPT_ENABLED) return;  // hidden for now (see flag above)
   if (currentUser) return;          // already signed in — nothing to ask
   if (savePromptShown) return;      // once per session
   try {
