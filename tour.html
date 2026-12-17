@@ -2080,7 +2080,10 @@ function navigateToSponsor(lat,lng,name){document.querySelectorAll('.modal-overl
 // Show the "Leave a review on TripAdvisor" button on the completion screen only
 // when the operator has set a real link. Opens their listing in a new tab.
 function renderReviewButton(){const rb=document.getElementById('btn-tc-review');if(!rb)return;const ta=((CONFIG&&CONFIG.tripadvisorReviewUrl)||'').trim();if(/^https?:\/\//i.test(ta)){rb.href=ta;rb.style.display='';rb.onclick=function(){try{if(window.StoriedTrack)window.StoriedTrack.send('review_click');}catch(e){}};}else{rb.style.display='none';}}
-function applyCityFactButtonLabel(){const btn=document.getElementById('btn-city-fact');if(btn)btn.textContent=`💡 Interesting facts`;}
+// Flag: the top-right "Interesting facts" pill on the stop-list header is hidden
+// for now. The button markup and giveMeACityFact() are kept; set to true to restore.
+const CITY_FACT_PILL_ENABLED = false;
+function applyCityFactButtonLabel(){const btn=document.getElementById('btn-city-fact');if(!btn)return;if(!CITY_FACT_PILL_ENABLED){btn.style.display='none';return;}btn.textContent=`💡 Interesting facts`;}
 function applyAreaLabels(){
   if(!CONFIG||!CONFIG.city)return;
   const g=CONFIG.guideName||'Harriet';

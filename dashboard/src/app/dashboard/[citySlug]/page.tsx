@@ -49,7 +49,7 @@ export default async function CityOverview({
     profile?.subscription_status === 'active' || profile?.subscription_status === 'trialing';
   const paused = profile?.subscription_status === 'paused';
 
-  const [{ data: stops }, sponsorCount, factCount, eventCount, visitorTotal] =
+  const [{ data: stops }, sponsorCount, eventCount, visitorTotal] =
     await Promise.all([
       supabase
         .from('stops')
@@ -60,10 +60,6 @@ export default async function CityOverview({
         .order('position'),
       supabase
         .from('sponsors')
-        .select('id', { count: 'exact', head: true })
-        .eq('city_id', city.id),
-      supabase
-        .from('location_facts')
         .select('id', { count: 'exact', head: true })
         .eq('city_id', city.id),
       supabase
@@ -153,11 +149,6 @@ export default async function CityOverview({
           label="Sponsors"
           value={sponsorCount.count ?? 0}
           href={`/dashboard/${citySlug}/sponsors`}
-        />
-        <Stat
-          label="Location facts"
-          value={factCount.count ?? 0}
-          href={`/dashboard/${citySlug}/location-facts`}
         />
         <Stat
           label="Events"
