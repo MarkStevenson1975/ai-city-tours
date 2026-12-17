@@ -701,12 +701,12 @@
         <span class="ns-txt"><span class="ns-label" id="ns-label">Next stop</span><span class="ns-name" id="ns-name"></span><span class="ns-dist" id="ns-dist"></span></span>
         <span class="ns-go">&#8594;</span>
       </button>
-      <div class="facts-section"><h3>Interesting Facts</h3><div id="detail-facts"></div></div>
       <div id="detail-handover" class="handover-card" style="display:none"></div>
       <div id="detail-sponsor-card"></div>
       <div class="ask-harriet-stoplist-wrap">
         <button class="btn-ask-harriet-stoplist" onclick="openFindSomething()">&#128269; Ask Harriet to find something nearby</button>
       </div>
+      <div class="facts-section"><h3>Interesting Facts</h3><div id="detail-facts"></div></div>
       <div class="skip-stop-wrap">
         <button class="btn-skip-stop" id="btn-skip-stop" onclick="skipStop()">Skip this stop</button>
       </div>
@@ -1384,8 +1384,14 @@ const BAKED_STREET_CLOSING="Take some time to look around and explore this stop.
 function isIndoorTour(){const k=(typeof CONFIG!=='undefined'&&CONFIG&&CONFIG.tourKind)||'town';return k==='venue'||k==='event';}
 function narrationForStop(stop){let t=(stop&&stop.narration)||'';const i=t.indexOf(BAKED_STREET_CLOSING);if(i!==-1)t=t.slice(0,i).trim();return t;}
 function escHtml(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+// Feature flag: the "On the way to..." directions handover card is hidden for
+// now on every stop, current and future. All the rendering code below is left
+// intact and the operator directions stay in the database; flip this to true to
+// bring the card back exactly as it was.
+const DIRECTIONS_HANDOVER_ENABLED = false;
 function renderStopHandover(idx){
   const ho=document.getElementById('detail-handover');if(!ho)return;
+  if(!DIRECTIONS_HANDOVER_ENABLED){ho.style.display='none';ho.innerHTML='';return;}
   if(!isIndoorTour()){
     // Outdoor tours: the map does the guiding, so this card only appears when
     // the operator has written directions for a leg the map cannot explain.
