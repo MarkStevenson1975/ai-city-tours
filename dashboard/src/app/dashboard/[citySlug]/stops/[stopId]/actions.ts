@@ -431,6 +431,53 @@ export async function removeStopImageOverride(stopId: string, citySlug: string) 
 }
 
 /**
+ * Fully remove a stop's hero image and leave it empty. Clears BOTH the operator
+ * upload (override) and the default/AI URL, so the stop shows no image until a
+ * new one is added. Deletes the uploaded file from storage if present.
+ */
+export async function removeStopImage(stopId: string, citySlug: string) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { ok: false as const, error: 'Not authenticated.' };
+
+  const admin = createAdminClient();
+
+  const { data: stop } = await admin
+    .from('stops')
+    .select('hero_image_override_url, city_id')
+    .eq('id', stopId)
+    .single();
+
+  if (stop?.hero_image_override_url) {
+    const path = extractStopImagePath(stop.hero_image_override_url);
+    if (path) {
+      await admin.storage.from('stop-images').remove([path]);
+    }
+  }
+
+  const { error } = await admin
+    .from('stops')
+    .update({ hero_image_override_url: null, hero_image_url: null })
+    .eq('id', stopId);
+
+  if (error) {
+    return { ok: false as const, error: error.message };
+  }
+
+  if (stop?.city_id) {
+    await admin
+      .from('cities')
+      .update({ draft_updated_at: new Date().toISOString() })
+      .eq('id', stop.city_id);
+  }
+
+  revalidatePath(`/dashboard/${citySlug}`);
+  revalidatePath(`/dashboard/${citySlug}/stops/${stopId}`);
+
+  return { ok: true as const };
+}
+
+/**
  * Extract the storage object path from a Supabase public URL.
  * URLs look like:
  *   https://<project>.supabase.co/storage/v1/object/public/stop-images/<path>

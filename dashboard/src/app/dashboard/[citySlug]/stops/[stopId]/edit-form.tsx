@@ -421,6 +421,7 @@ export function StopEditForm({
             citySlug={citySlug}
             currentOverride={stop.hero_image_override_url}
             fallbackUrl={heroImageUrl || stop.hero_image_url}
+            onRemoved={() => setHeroImageUrl('')}
           />
         ) : (
           // New-stop staged upload: file is held in state, uploaded after createStop

@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { uploadStopImage, removeStopImageOverride } from './actions';
+import { uploadStopImage, removeStopImage } from './actions';
 import { compressImage } from '@/lib/compress-image';
 
 interface Props {
@@ -12,6 +12,8 @@ interface Props {
   currentOverride: string | null;
   /** Default URL field (Wikipedia/AI etc.). Shown when no override is set. */
   fallbackUrl: string | null;
+  /** Called after the image is removed, so the parent can clear its URL field. */
+  onRemoved?: () => void;
 }
 
 export function ImageUpload({
@@ -19,6 +21,7 @@ export function ImageUpload({
   citySlug,
   currentOverride,
   fallbackUrl,
+  onRemoved,
 }: Props) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -55,17 +58,18 @@ export function ImageUpload({
   function handleRemove() {
     if (
       !window.confirm(
-        'Remove the custom upload? The default URL image will be used instead.'
+        'Remove this image? The stop will have no image until you upload one or add a URL.'
       )
     ) {
       return;
     }
     setError(null);
     startTransition(async () => {
-      const result = await removeStopImageOverride(stopId, citySlug);
+      const result = await removeStopImage(stopId, citySlug);
       if (!result.ok) {
         setError(result.error);
       } else {
+        onRemoved?.();
         router.refresh();
       }
     });
@@ -123,13 +127,13 @@ export function ImageUpload({
               ? 'Replace upload'
               : 'Upload custom image'}
         </button>
-        {isOverride && !isPending && (
+        {displayUrl && !isPending && (
           <button
             type="button"
             onClick={handleRemove}
             className="px-3 py-2 text-xs text-red-700 hover:bg-red-50 rounded font-bold"
           >
-            Remove override
+            Remove image
           </button>
         )}
       </div>
